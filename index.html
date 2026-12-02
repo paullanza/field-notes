@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Field Notes</title>
+<meta name="description" content="Paul Lanza's field notes: practical guides from building software, mostly with coding agents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow column; a header, then a list of notes. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #17202b; --muted: #5b6676; --line: #d9dfe7; --accent: #0f7b74;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #12161c; --surface: #1a2028; --fg: #e6eaf0; --muted: #96a1b0; --line: #2b333e; --accent: #4cc3b8; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 64px 80px; }
+main { max-width: 680px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2 { font-family: var(--display); margin: 0; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 6vw, 2.8rem); }
+p { margin: 0; }
+.lede { color: var(--muted); margin-top: 10px; max-width: 60ch; }
+.eyebrow { font: 600 .72rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 4px; }
+li h2 { font-size: 1.1rem; }
+li p { color: var(--muted); font-size: .94rem; }
+.soon { font: 600 .68rem/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; justify-self: start; margin-top: 6px; }
+a { color: var(--accent); }
+footer { color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">paullanza.github.io/field-notes</div>
+    <h1 style="margin-top:10px">Field notes</h1>
+    <p class="lede">Practical guides from building software, mostly with coding agents. Written as I work things out, and revised as I learn more.</p>
+  </header>
+
+  <ul>
+    <li>
+      <h2>Idea-to-merge skill flow</h2>
+      <p>A decision tree for building features with Matt Pocock's agent skills, from first idea to merged pull request.</p>
+      <span class="soon">Coming soon</span>
+    </li>
+  </ul>
+
+  <footer>By <a href="https://github.com/paullanza">Paul Lanza</a>. Source on <a href="https://github.com/paullanza/field-notes">GitHub</a>.</footer>
+</main>
+</body>
+</html>
