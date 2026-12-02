@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A decision-tree guide to building features with Matt Pocock's agent skills, from first idea to merged pull request.">
+<title>Idea-to-Merge Skill Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+/* Layout: a classic top-down decision tree (root question, labelled branches, colour = skill owner), a second tree for ticket chats, then skills by owner, terms (2x2), zones and context moves. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #17202b; --muted: #5b6676; --line: #d9dfe7;
+  --accent: #0f7b74; --accent-soft: #e0f2f0;
+  --decide: #b4620c; --decide-soft: #fdf0e1;
+  --you: #6a4bc4; --you-soft: #efeafb; --edge: #9aa6b6;
+  --mp: #0f7b74; --mp-soft: #e0f2f0; --cc: #2f62c9; --cc-soft: #e5edfb; --own: #8a3fb8; --own-soft: #f4e9fa;
+  --warn: #c0392b; --warn-soft: #fbe7e4;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161c; --surface: #1a2028; --fg: #e6eaf0; --muted: #96a1b0; --line: #2b333e;
+  --accent: #4cc3b8; --accent-soft: #163330; --decide: #f0a656; --decide-soft: #3a2a18;
+  --you: #a990f0; --you-soft: #2a2340; --edge: #5d6a7b; --mp: #4cc3b8; --mp-soft: #163330; --cc: #7aa5f5; --cc-soft: #1b2740; --own: #d08ef0; --own-soft: #33203f; --warn: #f07a6c; --warn-soft: #3a1f1c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #1a2028; --fg: #e6eaf0; --muted: #96a1b0; --line: #2b333e;
+  --accent: #4cc3b8; --accent-soft: #163330; --decide: #f0a656; --decide-soft: #3a2a18;
+  --you: #a990f0; --you-soft: #2a2340; --edge: #5d6a7b; --mp: #4cc3b8; --mp-soft: #163330; --cc: #7aa5f5; --cc-soft: #1b2740; --own: #d08ef0; --own-soft: #33203f; --warn: #f07a6c; --warn-soft: #3a1f1c; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+.wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.02rem; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+.lede { color: var(--muted); max-width: 70ch; margin-top: 8px; }
+code { font-family: var(--mono); font-size: .84em; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.eyebrow { font: 600 .72rem/1 var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+section { display: grid; gap: 18px; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: .82rem; color: var(--muted); margin-top: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid; }
+.sw.mp { border-color: var(--mp); background: var(--mp-soft); }
+.sw.cc { border-color: var(--cc); background: var(--cc-soft); }
+.sw.ow { border-color: var(--own); background: var(--own-soft); }
+.sw.y { border-color: var(--fg); background: var(--surface); }
+.sw.dec { border-color: var(--decide); background: var(--decide-soft); transform: rotate(45deg) scale(.85); border-radius: 2px; }
+.sw.you { border-color: var(--you); background: var(--you-soft); }
+.sw.chat { border-color: var(--edge); border-style: dashed; }
+
+/* Entry decision */
+.entry { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; }
+.q { display: inline-flex; align-items: center; gap: 10px; font: 600 1.05rem/1.3 var(--display); }
+.q::before { content: ""; width: 14px; height: 14px; flex: none; border: 2px solid var(--decide); background: var(--decide-soft); transform: rotate(45deg); border-radius: 2px; }
+.starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.start { display: grid; gap: 6px; align-content: start; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; background: var(--bg); min-width: 0; }
+.start:hover, .start:focus-visible { border-color: var(--accent); outline: none; }
+.start .if { font-size: .88rem; }
+.start .go { font-family: var(--mono); font-size: .8rem; color: var(--accent); }
+.start.main { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Rails */
+.path { display: grid; gap: 14px; scroll-margin-top: 16px; }
+.chatbox { border: 2px dashed var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 0; position: relative; background: var(--surface); }
+.chatbox > .label { font: 600 .7rem/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.rail { display: grid; gap: 0; }
+.n { position: relative; padding: 0 0 18px 30px; }
+.n:last-child { padding-bottom: 0; }
+.n::before { content: ""; position: absolute; left: 8px; top: 22px; bottom: 0; border-left: 2px solid var(--line); }
+.n:last-child::before { display: none; }
+.n > .dot { position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 50%; }
+.n.dec > .dot { border-color: var(--decide); background: var(--decide-soft); border-radius: 2px; transform: rotate(45deg); }
+.n.you > .dot { border-color: var(--you); background: var(--you-soft); }
+.n.end > .dot { background: var(--accent); }
+.n h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.n p { color: var(--muted); max-width: 72ch; margin-top: 3px; font-size: .92rem; }
+.n.dec h3 { color: var(--decide); }
+.branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+.br { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; background: var(--bg); min-width: 0; }
+.br .ans { font: 700 .72rem/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--decide); }
+.br p { margin-top: 4px; color: var(--fg); font-size: .9rem; }
+.br .chain { margin-top: 6px; }
+.chain { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-family: var(--mono); font-size: .76rem; }
+.chain span { background: var(--accent-soft); border-radius: 5px; padding: 2px 7px; }
+.chain i { color: var(--muted); font-style: normal; }
+.pill { font: 600 .66rem/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--muted); color: var(--muted); }
+.pill.you { color: var(--you); border-color: var(--you); }
+.pill.agent { color: var(--accent); border-color: var(--accent); }
+.loop { font-size: .82rem; color: var(--muted); margin-top: 10px; padding-left: 30px; }
+.loop b { color: var(--fg); }
+.side { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+
+
+/* Decision flowchart: grid-placed nodes, SVG wires drawn from node positions */
+.flowbox { overflow-x: auto; margin-inline: calc(50% - min(640px, 50vw - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 28px 8px 36px; }
+.flow { position: relative; display: grid; grid-template-columns: repeat(6, 150px); column-gap: 40px; row-gap: 56px; align-items: start; width: max-content; margin: 0 auto; padding: 4px 36px 30px; }
+.wires { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 0; }
+.wires path.w { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
+.wires .arrowhead { fill: var(--edge); }
+.wl { position: absolute; z-index: 2; transform: translate(-50%, -50%); white-space: nowrap; font: 700 .64rem/1 var(--body); letter-spacing: .05em; text-transform: uppercase; padding: 4px 7px; border-radius: 99px; background: var(--surface); border: 1.5px solid var(--edge); color: var(--fg); }
+.flow .nd { width: auto; }
+.flow .nd.narrow { justify-self: center; width: 150px; }
+.flow .nd.wide { gap: 6px; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin: 2px 0; }
+.kinds > div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.kinds b { font: 700 .62rem/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.kinds code { font-size: .74rem; }
+.kinds .plain { font-weight: 500; font-size: .74rem; }
+
+.flow .nd.root { width: auto; justify-self: center; min-width: 220px; }
+.nd { position: relative; z-index: 1; width: 112px; padding: 9px 6px; border: 2px solid var(--mp); background: var(--mp-soft); border-radius: 8px; font-size: .78rem; line-height: 1.3; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.nd:has(> .e) { padding-top: 16px; }
+.nd code { background: none; border: 0; padding: 0; font-size: .78rem; font-weight: 500; overflow-wrap: anywhere; color: var(--fg); }
+.nd span { font-weight: 600; }
+.nd small { color: var(--muted); font-size: .7rem; }
+.nd i { font-style: normal; color: var(--muted); line-height: 1; }
+.nd.d { border-color: var(--decide); background: var(--decide-soft); font: 600 .8rem/1.3 var(--display); border-radius: 16px; }
+.nd.d::before { content: "◆"; color: var(--decide); font-size: .7rem; }
+.nd.root { width: 200px; font-size: .95rem; }
+.nd.mp.root { width: 260px; font-size: .85rem; }
+.nd.cc { border-color: var(--cc); background: var(--cc-soft); }
+.nd.ow { border-color: var(--own); background: var(--own-soft); }
+.nd.y { border-color: var(--fg); background: var(--surface); }
+.nd.go { border: 2px dashed var(--mp); background: var(--surface); font-weight: 600; color: var(--mp); }
+.nd.loop { border: 2px dashed var(--edge); background: var(--surface); color: var(--muted); }
+.nd.end { border-color: var(--fg); background: var(--fg); color: var(--surface); font-weight: 600; }
+.nd .e { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 700 .66rem/1 var(--body); letter-spacing: .05em; text-transform: uppercase; padding: 4px 7px; border-radius: 99px; background: var(--surface); border: 1.5px solid var(--edge); color: var(--fg); }
+code.k { font-weight: 600; white-space: nowrap; }
+code.k.mp { color: var(--mp); border-color: var(--mp); }
+code.k.cc { color: var(--cc); border-color: var(--cc); }
+code.k.ow { color: var(--own); border-color: var(--own); }
+.owner { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.owner h3 { display: flex; align-items: center; gap: 8px; font-size: .95rem; }
+.owner-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 760px) { .owner-pair { grid-template-columns: 1fr; } }
+.ref { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ref.one { grid-template-columns: 1fr; }
+@media (max-width: 900px) { .ref { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ref { grid-template-columns: 1fr; } }
+.ref > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.ref p { color: var(--muted); font-size: .88rem; margin-top: 6px; }
+.warnpill { font: 600 .66rem/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--decide); border: 1px solid var(--decide); border-radius: 4px; padding: 2px 5px; margin-left: 4px; vertical-align: 1px; }
+
+/* Glossary */
+.terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 720px) { .terms { grid-template-columns: 1fr; } }
+.tgroup { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.tgroup h3 { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-family: var(--body); }
+dl { margin: 0; display: grid; gap: 10px; }
+dt { font: 600 .95rem var(--display); }
+dd { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.stack { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .82rem; margin-top: 4px; }
+.stack span { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--bg); }
+
+/* Zones */
+.zone { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 18px; }
+.meter { position: relative; height: 46px; border-radius: 8px; overflow: hidden; background: linear-gradient(90deg, var(--accent-soft) 0%, var(--accent-soft) 60%, var(--warn-soft) 77%, var(--warn-soft) 100%); border: 1px solid var(--line); }
+.meter .lbl { position: absolute; top: 50%; transform: translateY(-50%); font: 600 .85rem var(--display); }
+.meter .smart { left: 14px; color: var(--accent); }
+.meter .dumb { right: 14px; color: var(--warn); }
+.meter .mark { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--muted); }
+.ticks { position: relative; height: 34px; font: .74rem/1.2 var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; text-align: center; }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); text-align: right; }
+.zcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.zcols div { min-width: 0; }
+.zcols h3 { margin-bottom: 6px; }
+.zcols ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: .92rem; display: grid; gap: 4px; }
+.quote { border-left: 3px solid var(--warn); padding: 4px 0 4px 12px; color: var(--fg); font-size: .95rem; max-width: 72ch; }
+
+/* Table */
+.tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 600px; }
+th, td { text-align: left; padding: 10px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font: 600 .72rem/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+td { color: var(--muted); } td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
+.src { font-size: .8rem; color: var(--muted); max-width: 80ch; }
+@media (max-width: 520px) { .n { padding-left: 26px; } .chatbox { padding: 14px 12px; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Workflow guide · mattpocock-skills 1.3.1</div>
+    <h1 style="margin-top:8px">Idea-to-merge skill flow</h1>
+    <p class="lede">A decision tree for getting from an idea to merged code with Matt Pocock's skills, Linear, and one worktree and PR per issue.</p>
+    <div class="legend">
+      <span><i class="sw mp"></i>Matt Pocock skill</span>
+      <span><i class="sw cc"></i>Built into Claude Code</span>
+      <span><i class="sw ow"></i>Your own skill</span>
+      <span><i class="sw y"></i>You do it by hand</span>
+      <span><i class="sw dec"></i>Question you answer (not a skill)</span>
+      
+    </div>
+  </header>
+
+  <!-- TREE -->
+  <section>
+    <div>
+      <div class="eyebrow">Decision tree</div>
+      <h2 style="margin-top:6px">Where do I start, and where does it go?</h2>
+      <p class="lede">Start at the top question and follow the arrows. Every path that ends in code goes through the same spec, the same tickets and the same build loop. The colour of each box shows whose skill it is. Diamonds are questions you answer, not skills. Run <code class="k mp">/setup-matt-pocock-skills</code> once per repo first. If you're unsure where you are, type <code class="k mp">/ask-matt</code>.</p>
+    </div>
+    <div class="flowbox">
+      <div class="flow" id="flow">
+        <svg class="wires" id="wires" aria-hidden="true"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs></svg>
+
+        <div class="nd d root" id="q0" style="grid-area:1/3/2/5">What's in front of you?</div>
+
+        <div class="nd mp" id="improve" style="grid-area:2/1"><b class="e">Spare moment</b><code>/improve-codebase-architecture</code></div>
+        <div class="nd mp" id="grill" style="grid-area:2/2"><b class="e">A feature idea</b><code>/grill-with-docs</code><small>Planning chat starts</small></div>
+        <div class="nd mp narrow" id="wayfinder" style="grid-area:2/4/3/6"><b class="e">Huge and foggy</b><code>/wayfinder</code><small>Charts a map of decision tickets</small></div>
+        <div class="nd mp" id="triage" style="grid-area:2/6"><b class="e">Raw issues</b><code>/triage</code><small>Reports and requests you didn't write</small></div>
+
+        <div class="nd d" id="q1" style="grid-area:3/2">Can talking settle every question?</div>
+        <div class="nd mp" id="proto" style="grid-area:3/3"><b class="e">No · needs a runnable answer</b><code>/handoff</code><i>↓</i><code>/prototype</code><small>in its own chat</small><i>↓</i><code>/handoff</code><small>back</small></div>
+        <div class="nd mp wide" id="resolve" style="grid-area:3/4/4/6"><span>Resolve one decision ticket</span><small>A fresh chat for each. The ticket's type decides what runs:</small>
+          <div class="kinds">
+            <div><b>Grilling</b><code>/grilling</code> + <code>/domain-modeling</code><small>With you</small></div>
+            <div><b>Prototype</b><code>/prototype</code><small>With you</small></div>
+            <div><b>Research</b><code>/research</code><small>Subagent, AFK</small></div>
+            <div><b>Task</b><span class="plain">Agent, or a checklist for you</span><small>Unblocks a decision</small></div>
+          </div><small>New tickets appear as the fog clears.</small></div>
+
+        <div class="nd d" id="q2" style="grid-area:4/2">Will the build take more than one session?</div>
+        <div class="nd d narrow" id="q3" style="grid-area:4/4/5/6">Is the way clear? Nothing left to decide?</div>
+
+        <div class="nd mp" id="spec" style="grid-area:5/3"><code>/to-spec</code><small>Spec and "Done when" go in the Linear project</small></div>
+        <div class="nd mp" id="tickets" style="grid-area:6/3"><code>/to-tickets</code><small>Tracer bullets with blockers, straight into Planning</small></div>
+
+        <div class="nd mp" id="implement" style="grid-area:7/3"><code>/implement ENG-123</code><small>Worktree and databases, /tdd, /code-review, commit and push</small></div>
+        <div class="nd mp" id="retro" style="grid-area:7/4"><code>/retro</code><small>Same chat, before clearing</small></div>
+        <div class="nd mp" id="pr" style="grid-area:7/5"><span>Open PR</span><small>The last step. The agent uses /pr for the body</small></div>
+        <div class="nd y" id="review" style="grid-area:7/6"><span>Review and merge</span><small>Manual, by you</small></div>
+
+        <div class="nd end" id="done" style="grid-area:8/4"><b class="e">No</b>Feature done</div>
+        <div class="nd d" id="q4" style="grid-area:8/5">Any tickets left?</div>
+        <div class="nd ow" id="cleanup" style="grid-area:8/6"><code>/clean-up</code><small>Your skill</small></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+  (function () {
+    // [from, fromPort, to, toPort, options]. Ports: t, b, l, r.
+    // label: text; at: 'start' (first segment) or 'mid' (middle segment). dy: channel offset above the target for b→t edges. mx: x for l/r detours.
+    var EDGES = [
+      ['q0','b','improve','t'], ['q0','b','grill','t'], ['q0','b','wayfinder','t'], ['q0','b','triage','t'],
+      ['improve','r','grill','l'],
+      ['grill','b','q1','t'],
+      ['q1','r','proto','l'],
+      ['proto','t','grill','r'],
+      ['q1','b','q2','t',{label:'Yes', at:'start'}],
+      ['q2','b','spec','t',{label:'Yes', at:'start'}],
+      ['q2','l','implement','l',{label:'No · build in this chat', at:'mid', mxCol:1}],
+      ['wayfinder','b','resolve','t'],
+      ['resolve','b','q3','t'],
+      ['q3','r','resolve','r',{label:'Not yet', at:'mid', loop:26}],
+      ['q3','b','spec','t',{label:'Yes', at:'start'}],
+      ['spec','b','tickets','t'],
+      ['tickets','b','implement','t',{label:'/clear · new chat per ticket', at:'start'}],
+      ['triage','b','implement','t',{dy:-20}],
+      ['implement','r','retro','l'], ['retro','r','pr','l'], ['pr','r','review','l'],
+      ['review','b','cleanup','t'],
+      ['cleanup','l','q4','r'],
+      ['q4','l','done','r'],
+      ['q4','b','implement','b',{label:'Yes · /clear, next ticket', at:'mid', loop:26}]
+    ];
+    var flow = document.getElementById('flow'), svg = document.getElementById('wires'), NS = 'http://www.w3.org/2000/svg';
+    function box(id) {
+      var el = document.getElementById(id), f = flow.getBoundingClientRect(), r = el.getBoundingClientRect();
+      return { l: r.left - f.left, t: r.top - f.top, r: r.right - f.left, b: r.bottom - f.top, cx: (r.left + r.right) / 2 - f.left, cy: (r.top + r.bottom) / 2 - f.top };
+    }
+    function port(b, p) { return p === 't' ? [b.cx, b.t] : p === 'b' ? [b.cx, b.b] : p === 'l' ? [b.l, b.cy] : [b.r, b.cy]; }
+    function colX(c) { var probe = flow.querySelector('[style*="grid-area:2/' + c + '"]'); return probe ? box(probe.id).cx : 0; }
+    function draw() {
+      [].slice.call(svg.querySelectorAll('path.w')).forEach(function (n) { n.remove(); });
+      [].slice.call(flow.querySelectorAll('.wl')).forEach(function (n) { n.remove(); });
+      svg.setAttribute('width', flow.scrollWidth); svg.setAttribute('height', flow.scrollHeight);
+      EDGES.forEach(function (e) {
+        var o = e[4] || {}, A = box(e[0]), B = box(e[2]), P = port(A, e[1]), Q = port(B, e[3]), pts = [P];
+        var vOut = e[1] === 't' || e[1] === 'b', vIn = e[3] === 't' || e[3] === 'b';
+        // Side-to-side neighbours: run straight across the band where both boxes overlap.
+        if (!vOut && !vIn && !o.loop && !o.mxCol) {
+          var top = Math.max(A.t, B.t), bot = Math.min(A.b, B.b);
+          if (bot > top) { var yy = Math.min((top + bot) / 2, Math.min(A.cy, B.cy) + 0); yy = (top + bot) / 2; P = [P[0], yy]; Q = [Q[0], yy]; pts = [P]; }
+        }
+        if (vOut && vIn) {
+          if (Math.abs(P[0] - Q[0]) < 1) { pts.push(Q); }
+          else {
+            var y = e[3] === 'b' ? Math.max(P[1], Q[1]) + (o.loop || 24) : Q[1] - 20 + (o.dy !== undefined ? o.dy + 20 - 20 : 0);
+            if (e[3] === 't' && o.dy !== undefined) y = Q[1] - 20 + o.dy;
+            if (e[3] === 't' && o.dy === undefined) y = Q[1] - 20;
+            pts.push([P[0], y], [Q[0], y], Q);
+          }
+        } else if (!vOut && !vIn) {
+          if (Math.abs(P[1] - Q[1]) < 1) { pts.push(Q); }
+          else {
+            var x = o.loop ? Math.max(P[0], Q[0]) + o.loop : (o.mxCol ? colX(o.mxCol) : (P[0] + Q[0]) / 2);
+            pts.push([x, P[1]], [x, Q[1]], Q);
+          }
+        } else if (vOut) { pts.push([P[0], Q[1]], Q); }
+        else { pts.push([Q[0], P[1]], Q); }
+        var d = 'M' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' L');
+        var path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', d); path.setAttribute('class', 'w'); path.setAttribute('marker-end', 'url(#arr)');
+        svg.appendChild(path);
+        if (o.label) {
+          var i = o.at === 'mid' ? Math.floor((pts.length - 1) / 2) : 0, a = pts[i], b = pts[i + 1];
+          var lab = document.createElement('span');
+          lab.className = 'wl'; lab.textContent = o.label;
+          lab.style.left = ((a[0] + b[0]) / 2) + 'px'; lab.style.top = ((a[1] + b[1]) / 2) + 'px';
+          flow.appendChild(lab);
+        }
+      });
+    }
+    draw();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    window.addEventListener('resize', draw);
+    window.addEventListener('load', draw);
+  })();
+  </script>
+
+  <section id="skills">
+    <div>
+      <div class="eyebrow">Reference</div>
+      <h2 style="margin-top:6px">What each skill does</h2>
+      <p class="lede"><b>You type it</b> means the skill runs only when you type it: these orchestrate the flow. <b>Agent loads it</b> means the agent can also pull it in when the task fits, usually from inside one of the skills you type.</p>
+    </div>
+
+    <div class="owner">
+      <h3><i class="sw mp"></i>Matt Pocock's skills · you type it</h3>
+      <div class="ref">
+        <div><code class="k mp">/setup-matt-pocock-skills</code><p>Run once per repo. Tells the other skills to use Linear, which triage labels you use, and where docs live. Writes <code>docs/agents/</code>.</p></div>
+        <div><code class="k mp">/ask-matt</code><p>Matt's guide to the other skills. Describe your situation and it tells you which skill or flow to use.</p></div>
+        <div><code class="k mp">/grill-with-docs</code><p>Interviews you until every decision is settled. Builds the project's shared language as it goes: sharpens terms in <code>GLOSSARY.md</code> and records hard-to-undo decisions as ADRs.</p></div>
+        <div><code class="k mp">/to-spec</code><p>Turns the current conversation into a spec without asking anything new, and publishes it to the tracker. For you, that's the Linear project description.</p></div>
+        <div><code class="k mp">/to-tickets</code><p>Breaks a spec into tracer-bullet tickets, each a thin slice you can see working, with blockers set as native Linear links.</p></div>
+        <div><code class="k mp">/implement</code><p>Builds one ticket: drives <code>/tdd</code> at agreed seams, runs typechecks and tests, finishes with <code>/code-review</code>, then commits.</p></div>
+        <div><code class="k mp">/retro</code><p>Looks back over the session and suggests changes to the agent's environment, most serious first: automated checks, coding standards for the reviewer, navigation pointers, tooling.</p></div>
+        <div><code class="k mp">/wayfinder</code><p>For work too big to plan in one chat. Charts a map of decision tickets in the tracker and resolves them one per chat until nothing is left to decide. It plans; it never builds.</p></div>
+        <div><code class="k mp">/triage</code><p>Moves issues you didn't write through triage roles until each is agent-ready or ruled out of scope.</p></div>
+        <div><code class="k mp">/improve-codebase-architecture</code><p>Surveys the codebase for deepening opportunities and shows them in an HTML report, then grills you through the one you pick.</p></div>
+        <div><code class="k mp">/handoff</code><p>Compresses the conversation into a file another session can pick up. For moving to a new directory, harness or person.</p></div>
+        <div><code class="k mp">/grill-me</code><p>The same interview as <code>/grill-with-docs</code>, but saves nothing. For plans with no repo behind them.</p></div>
+      </div>
+    </div>
+
+    <div class="owner">
+      <h3><i class="sw mp"></i>Matt Pocock's skills · agent loads it</h3>
+      <div class="ref">
+        <div><code class="k mp">/tdd</code><p>Red-green-refactor, one vertical slice at a time. A failing test first, then the code that passes it.</p></div>
+        <div><code class="k mp">/code-review</code><p>Reviews the diff on two axes in parallel subagents: does it follow the repo's coding standards, and does it do what the ticket asked?</p></div>
+        <div><code class="k mp">/pr</code><p>The shape of a PR body: the smallest visual of the change, before-and-after evidence, and how hard it is to undo.</p></div>
+        <div><code class="k mp">/prototype</code><p>Throwaway code that answers one design question: a single HTML file for logic, or several UI variations you can switch between.</p></div>
+        <div><code class="k mp">/diagnosing-bugs</code><p>For hard bugs: build a command that goes red on this bug, minimise, hypothesise, instrument, fix, add a regression test.</p></div>
+        <div><code class="k mp">/research</code><p>A background agent reads primary sources and leaves a cited Markdown file in the repo.</p></div>
+        <div><code class="k mp">/grilling</code><p>The interview itself, used inside <code>/grill-with-docs</code>, <code>/wayfinder</code>, <code>/triage</code> and others.</p></div>
+        <div><code class="k mp">/domain-modeling</code><p>Keeps <code>GLOSSARY.md</code> and ADRs sharp: challenges fuzzy terms and splits overloaded words.</p></div>
+        <div><code class="k mp">/codebase-design</code><p>The vocabulary for deep modules: a lot of behaviour behind a small interface, at a clean seam. Shared by <code>/tdd</code> and the architecture survey.</p></div>
+      </div>
+    </div>
+
+    <div class="owner-pair">
+      <div class="owner">
+        <h3><i class="sw cc"></i>Built into Claude Code</h3>
+        <div class="ref one">
+          <div><code class="k cc">/clear</code><p>Ends the session and starts an empty one. Used after planning and after each ticket.</p></div>
+          <div><code class="k cc">/compact</code><p>Summarises the session into a fresh one. A fallback when a planning chat gets too long.</p></div>
+          <div><code class="k cc">/code-review</code> <span class="warnpill">Name clash</span><p>Claude Code ships its own <code>/code-review</code>. If you type it yourself, use <code>/mattpocock-skills:code-review</code> to get Matt's.</p></div>
+        </div>
+      </div>
+      <div class="owner">
+        <h3><i class="sw ow"></i>Your own</h3>
+        <div class="ref one">
+          <div><code class="k ow">/clean-up</code><p>After you merge: stops processes in the worktree, drops its databases, removes the worktree and branch, pulls <code>main</code>, sets the Linear issue to Done, and sweeps up other merged leftovers.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TERMS -->
+  <section id="terms">
+    <div>
+      <div class="eyebrow">Vocabulary</div>
+      <h2 style="margin-top:6px">The words behind all this</h2>
+      <p class="lede">Taken from Matt's AI Coding Dictionary, which his skills use as their house vocabulary.</p>
+    </div>
+    <div class="terms">
+      <div class="tgroup">
+        <h3>What you're talking to</h3>
+        <div class="stack"><span>Model</span><i>+</i><span>Harness</span><i>=</i><span><b>Agent</b></span></div>
+        <dl>
+          <div><dt>Model</dt><dd>The trained parameters, such as Opus or Sonnet. Takes tokens in, predicts tokens out, and nothing else. It can't read a file, run a command or remember the last turn. It's stateless.</dd></div>
+          <div><dt>Harness</dt><dd>Everything around the model that turns it into an agent: tools, system prompt, managing the context window, permissions, hooks. Claude Code, Codex, Copilot and Cursor are harnesses. It runs the tool calls the model asks for, feeds results back, stores the session, and decides when to compact.</dd></div>
+          <div><dt>Agent</dt><dd>The model plus the harness, taking turns with you. The "it" in "it broke the build again".</dd></div>
+          <div><dt>Tool call</dt><dd>Structured text the model writes, naming a tool and its arguments: read this file, run this command. The harness actually runs it and sends back a tool result.</dd></div>
+          <div><dt>Environment</dt><dd>The world the agent acts on: your repo, databases, CI, Linear. It only sees the environment through tool results, so its picture is a set of snapshots that can go stale. <code>/retro</code> improves the environment, not the code.</dd></div>
+        </dl>
+      </div>
+      <div class="tgroup">
+        <h3>What it remembers</h3>
+        <dl>
+          <div><dt>Token</dt><dd>The unit a model reads and writes, roughly word-sized. Window size, cost and speed are all counted in tokens.</dd></div>
+          <div><dt>Context window</dt><dd>Everything the model sees on each request: system prompt, conversation, every tool result. If it isn't in the window, the model doesn't know it exists. Think of it as the box.</dd></div>
+          <div><dt>Session</dt><dd>One run of a chat, from empty to cleared. The session is what fills the box. When it ends, everything not written to a file is gone.</dd></div>
+          <div><dt>Turn</dt><dd>One message from you plus everything the agent does before it hands control back. The agent decides how long a turn runs.</dd></div>
+          <div><dt>Primary vs secondary source</dt><dd>Primary is the thing itself: the code, the session as it happened. Secondary is a summary of it: a compact, a handoff, a subagent's report. Primary is complete but expensive; secondary is cheaper but loses detail.</dd></div>
+        </dl>
+      </div>
+      <div class="tgroup">
+        <h3>Moving work between windows</h3>
+        <dl>
+          <div><dt>Subagent</dt><dd>An agent the main agent starts with a scoped task and its own fresh context window. It does noisy work (searching, reading, reviewing) away from your chat and returns only a report. Subagents can run in parallel. <code>/code-review</code> runs its two reviews as subagents.</dd></div>
+          <div><dt>Clearing</dt><dd><code>/clear</code> ends the session and starts empty. The cheapest move, and the cure for a polluted context.</dd></div>
+          <div><dt>Compaction</dt><dd><code>/compact</code> summarises the session and starts a fresh one seeded with the summary. Lossy: detail is traded for room. <b>Autocompact</b> is the harness doing this on its own when the window nears full.</dd></div>
+          <div><dt>Handoff</dt><dd>Carrying context to a new session with no way back. <code>/handoff</code> writes it to a portable file, for a new directory, a new harness or a colleague.</dd></div>
+        </dl>
+      </div>
+      <div class="tgroup">
+        <h3>Skills and ways of working</h3>
+        <dl>
+          <div><dt>Skill</dt><dd>A folder of instructions the harness keeps out of the context window until it's needed, then loads for the task. An open standard, so one skill works in several harnesses.</dd></div>
+          <div><dt>User-invoked vs model-invoked</dt><dd>User-invoked skills (<code>/grill-with-docs</code>, <code>/implement</code>, <code>/retro</code>) only run when you type them; they orchestrate. Model-invoked skills (<code>/tdd</code>, <code>/code-review</code>, <code>/pr</code>) can also be loaded by the agent when the task fits. A user-invoked skill may call model-invoked ones, never another user-invoked one.</dd></div>
+          <div><dt>HITL</dt><dd>Human in the loop: you pair with the agent in real time. Grilling and prototyping are HITL.</dd></div>
+          <div><dt>AFK</dt><dd>Away from keyboard: you start it and leave. Research and reviews can run AFK, often as subagents.</dd></div>
+          <div><dt>Tracer bullet</dt><dd>A thin vertical slice through every layer that ends in something you can see. What <code>/to-tickets</code> produces.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZONES -->
+  <section id="zones">
+    <div>
+      <div class="eyebrow">Why the flow splits into chats</div>
+      <h2 style="margin-top:6px">The smart zone and the dumb zone</h2>
+      <p class="lede">Early in a session the agent is sharp and remembers well. As the session grows it drifts into the dumb zone: sloppier, more forgetful, more mistakes. Same model, same harness, just more context.</p>
+    </div>
+    <div class="zone">
+      <div>
+        <div class="meter" role="img" aria-label="Session length from 0 to 200k tokens: smart zone until about 125k, dumb zone from about 150k, autocompact near 160k">
+          <span class="lbl smart">Smart zone</span>
+          <span class="mark" style="left:62.5%"></span>
+          <span class="mark" style="left:75%"></span>
+          <span class="mark" style="left:80%; border-left-style:solid; border-color:var(--warn)"></span>
+          <span class="lbl dumb">Dumb zone</span>
+        </div>
+        <div class="ticks">
+          <span style="left:0">0</span>
+          <span style="left:62.5%">125k</span>
+          <span style="left:75%">150k</span>
+          <span style="left:86%">autocompact<br>~80% full</span>
+          <span style="left:100%">200k window</span>
+        </div>
+      </div>
+      <p class="quote">On frontier models the dumb zone commonly starts around 125k–150k tokens, though that's debated. The window itself is often far bigger. The window limit is where the harness refuses to go on; quality drops long before that. Plan around the smart zone, not the window.</p>
+      <div class="zcols">
+        <div>
+          <h3>Why it happens</h3>
+          <ul>
+            <li><b>Attention degradation.</b> Each token has a fixed attention budget to spread over everything else in the window. More context means more competitors, so the signal on any one instruction gets weaker.</li>
+            <li>Your instruction is still there word for word. It's just quieter among everything added since.</li>
+            <li>It's gradual. No error, no visible line, each turn only slightly worse than the last.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>What it looks like</h3>
+          <ul>
+            <li>It forgets an instruction from twenty turns ago.</li>
+            <li>It repeats a mistake it already fixed.</li>
+            <li>It confidently says something the context contradicts.</li>
+            <li>It nails the first three pieces of a task and botches the fourth.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>What to do</h3>
+          <ul>
+            <li><b>Remove context, don't add it.</b> Re-pasting the ignored instruction just adds another competitor.</li>
+            <li>Clear, compact or hand off at a natural boundary, never mid-task. Don't push through.</li>
+            <li>One task per session, so each gets the sharpest part of a session.</li>
+            <li>Send noisy work to a subagent so it burns its own window.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="zcols" style="border-top:1px solid var(--line); padding-top:16px">
+        <div style="grid-column:1/-1">
+          <h3>How this flow is built around it</h3>
+          <ul>
+            <li><b>Planning chat:</b> grill, spec and tickets in one session, so the tickets come from the reasoning itself and not a summary. If it nears ~150k before <code>/to-tickets</code>, <code>/compact</code> at the nearest boundary with a note on what's next.</li>
+            <li><b>Ticket chats:</b> each ticket stands alone, so every one starts with an empty window and gets the full smart zone.</li>
+            <li><b><code>/retro</code></b> runs before you clear, while the session is still there to read. If the chat has drifted into the dumb zone, clear it and point a fresh <code>/retro</code> at the old session's log instead.</li>
+            <li><b><code>/code-review</code></b> and <code>/research</code> run as subagents, so their reading doesn't fill your chat.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOVES -->
+  <section id="moves">
+    <div>
+      <div class="eyebrow">Between steps</div>
+      <h2 style="margin-top:6px">Continue, clear, hand off, subagent or compact?</h2>
+      <p class="lede">Decide only at a boundary between steps, never in the middle of one. Go down the list; the first answer that fits wins.</p>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Move</th><th>Use it when</th><th>In this flow</th></tr></thead>
+      <tbody>
+        <tr><td>Continue</td><td>The next step needs this chat as it happened, and you're still in the smart zone.</td><td>Grill → spec → tickets. Implement → retro → PR.</td></tr>
+        <tr><td><code>/clear</code></td><td>Nothing here matters for what comes next.</td><td>After the planning chat. After each ticket's PR.</td></tr>
+        <tr><td><code>/handoff</code></td><td>The work moves to another directory, harness or person, or you're splitting off a side task.</td><td>The prototype detour. A chat that grew too big for <code>/grill-with-docs</code> and should become a wayfinder map.</td></tr>
+        <tr><td>Subagent</td><td>A tightly scoped task that can run without you (AFK).</td><td>The reviews in <code>/code-review</code>, wayfinder research tickets.</td></tr>
+        <tr><td><code>/compact</code></td><td>The context still matters, you're staying in the same place, and the chat is getting full. Tell it what's next.</td><td>A planning chat nearing ~150k before <code>/to-tickets</code>.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <p class="src">Sources: <code>ask-matt/SKILL.md</code>, <code>PHASE-BOUNDARIES.md</code>, <code>docs/engineering/wayfinder.md</code> and <code>retro.md</code> in the installed plugin; definitions from the AI Coding Dictionary (github.com/mattpocock/dictionary-of-ai-coding); your CLAUDE.md conventions.</p>
+  <p class="src">An unofficial guide to <a href="https://github.com/mattpocock/skills">mattpocock/skills</a>, written by <a href="https://github.com/paullanza">Paul Lanza</a> for his own setup (Linear, worktrees, one PR per issue). Part of <a href="../">field notes</a>.</p>
+</div>
+</body>
+</html>
